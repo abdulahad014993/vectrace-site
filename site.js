@@ -64,7 +64,7 @@ if (vid && !calm.matches) {
   vid.muted = true; vid.addEventListener('playing', () => goal.classList.add('on'));
   const line = () => { const t = (vid.currentTime + 56 / 30) % (283 / 30) + .15, m = t < 3.5 ? 'Three agents, one goal.' : t < 4.8 ? 'One leaves the line.' : t < 7.05 ? 'Stopped and logged.' : 'Back in line.'; if (cap.textContent !== m) { cap.textContent = m; cap.classList.toggle('off', t >= 3.5 && t < 7.05); } };
   vid.addEventListener('timeupdate', line);
-  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!vid.src) { vid.src = matchMedia('(max-width:760px)').matches ? 'img/robots-phone.mp4' : 'img/robots.mp4'; vid.preload = 'auto'; vid.load(); } go(); } else if (vid.src) vid.pause(); }, { rootMargin: '500px 0px' }).observe(goal);
+  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!vid.src) { vid.src = matchMedia('(max-width:760px)').matches ? 'img/robots2-phone.mp4' : 'img/robots2.mp4'; vid.preload = 'auto'; vid.load(); } go(); } else if (vid.src) vid.pause(); }, { rootMargin: '500px 0px' }).observe(goal);
 } else if (goal) { const c = $('.cap', goal); c.textContent = 'Stopped and logged.'; c.classList.add('off'); }
 // The call form. There's no server: it writes the email for you, and you press send.
 const SEND_TO = 'business@getvectrace.com', form = $('#form');

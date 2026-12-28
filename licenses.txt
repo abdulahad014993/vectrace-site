@@ -29,6 +29,8 @@ Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astig
 Figtree
 Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 
+Spline runtime 2.0.259 (@splinetool/runtime), (c) Spline, Inc., https://spline.design
+
 Both fonts:
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

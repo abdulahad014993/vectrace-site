@@ -225,4 +225,6 @@ main:has(.lost){display:flex;flex-direction:column}.lost{flex:1}.lost .sun{margi
 .wl:has([aria-invalid]) .wlm{color:#9c2a14}
 @media(min-width:900px){.ah{padding-top:140px}}
 @media(max-width:640px){.deck .fix{display:block}.board li:nth-child(n+6){display:grid}.board li[data-k="3"],.board li[data-k="4"],.board li[data-k="6"]{display:none}.ins .grp img{display:none}}
+.gv{margin-top:var(--gg,40px);-webkit-mask-image:linear-gradient(transparent,#000 6%);mask-image:linear-gradient(transparent,#000 6%)}
+.gv{--gg:clamp(28px,2.5vw,38px)}@media(max-width:640px){.gv{--gg:36px}}
 .u0.u0.u0.u0{margin-top:22px}.u1.u1.u1.u1{border:0;padding:0}.u2.u2.u2.u2{margin-top:20px}.u3.u3.u3.u3{margin-top:14px}.u4.u4.u4.u4{margin-top:12px}.u5.u5.u5.u5{padding-bottom:clamp(70px,8vw,120px)}.u6.u6.u6.u6{margin-bottom:44px}.u7.u7.u7.u7{max-width:820px}

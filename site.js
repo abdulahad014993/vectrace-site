@@ -62,7 +62,7 @@ const goal = $('#goal'), vid = goal && $('video', goal);
 if (vid && !calm.matches) {
   const go = () => vid.play().catch(() => { for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => vid.play().catch(() => {}), { once: true, passive: true }); });
   vid.muted = true; vid.addEventListener('playing', () => goal.classList.add('on'));
-  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!vid.src) { vid.src = 'img/lean.mp4'; vid.preload = 'auto'; vid.load(); } go(); } else if (vid.src) vid.pause(); }, { rootMargin: '500px 0px' }).observe(goal);
+  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!vid.src) { vid.src = 'img/lean2.mp4'; vid.preload = 'auto'; vid.load(); } go(); } else if (vid.src) vid.pause(); }, { rootMargin: '500px 0px' }).observe(goal);
 }
 // The call form. There's no server: it writes the email for you, and you press send.
 const SEND_TO = 'business@getvectrace.com', form = $('#form');

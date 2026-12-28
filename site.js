@@ -25,8 +25,7 @@ $$('[data-seq]').forEach(box => {
     // swallow what is left of the same flick, so the page doesn't jump the moment it is let go
     if (top && dir > 0 && e.type === 'wheel' && now - seenWheel < 140 && now - quiet < 900) { e.preventDefault(); seenWheel = now; } };
   const wheel = e => hold(e, Math.sign(e.deltaY)), ts = e => { ty = e.touches[0].clientY; }, tm = e => { if (e.cancelable && e.touches.length === 1) hold(e, Math.sign(ty - e.touches[0].clientY)); };
-  const key = e => { if (e.target.closest('input,textarea,select,summary,[role=tab]') || (e.key === ' ' && e.target.closest('a,button'))) return; const d = { ArrowDown: 1, PageDown: 1, End: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1, Home: -1 }[e.key]; if (d) hold(e, d); };
-  let on = false; const arm = () => { const w = scrollY < innerHeight; if (w === on) return; on = w; const f = w ? addEventListener : removeEventListener; f('wheel', wheel, { passive: false }); f('touchstart', ts, { passive: true }); f('touchmove', tm, { passive: false }); f('keydown', key); };
+  let on = false; const arm = () => { const w = scrollY < innerHeight; if (w === on) return; on = w; const f = w ? addEventListener : removeEventListener; f('wheel', wheel, { passive: false }); f('touchstart', ts, { passive: true }); f('touchmove', tm, { passive: false }); };
   const top = () => { const up = scrollY < y0; y0 = scrollY; arm(); if (scrollY < 2 && up) end = 0; else if (scrollY > 5) end = 1; go(); };
   const load = async () => { const a = await get(0); if (!a.ok) { box.classList.add('flat'); return; } cv.width = a.naturalWidth; cv.height = a.naturalHeight; if (box.getBoundingClientRect().bottom < innerHeight) at = end = 1; draw(); stage.append(cv); if (hero) { if (scrollY > 5) at = end = 1; draw(); arm(); addEventListener('scroll', top, { passive: true }); } else { addEventListener('scroll', see, { passive: true }); see(); } for (const s of [8, 4, 2, 1]) for (let i = 0; i < n; i += s * 8) await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(k => i + k * s).filter(k => k < n).map(get)); };
   let begun = false; new IntersectionObserver(e => { near = e[0].isIntersecting; if (near && !begun) { begun = true; load(); } if (near) go(); }, { rootMargin: '900px 0px' }).observe(box);
@@ -42,18 +41,19 @@ if (board && !calm.matches) {
   const hold = []; let busy = false; const say = (r, k, m) => { if (k === 'ok') { if (!busy) show(r, k, m); return; } hold.push([r, k, m]); if (busy) return; busy = true; const me = run; (async () => { while (hold.length) { if (me !== run) { hold.length = 0; break; } show(...hold[0]); await wait(1500); hold.shift(); } busy = false; })(); };
   const play = async () => { hold.length = 0; busy = false; const me = ++run, on = () => me === run && seen, list = $('ul:not([hidden])', board), rows = $$('li', list).sort((a, b) => a.dataset.k - b.dataset.k);
     while (on()) {
-      rows.forEach(r => { r.className = ''; list.append(r); $('em', r).textContent = 'Queued'; }); board.classList.add('play'); show(null, '', 'Watching 8 agents'); await wait(350);
+      rows.forEach(r => { r.className = ''; list.append(r); $('em', r).textContent = 'Queued'; }); board.classList.add('play'); show(null, '', 'Watching every call'); await wait(350);
       const top = () => $$('li.up', list);
       const one = async (r, i) => { await wait(i * 190); if (!on()) return; r.classList.add('busy'); $('em', r).textContent = 'Working'; await wait(520 + (i * 137) % 420); if (!on()) return; const k = r.dataset.s, t = $('.did', r).textContent;
         r.classList.add('done'); $('em', r).textContent = { ok: 'Done', fl: 'Flagged', no: 'Stopped' }[k]; $('em', r).animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 220 }); say(r, k, k === 'ok' ? t : `${k === 'no' ? 'Stopped' : 'Flagged'}: ${t.toLowerCase()}`);
         if (k === 'no') { const y = rows.map(x => x.getBoundingClientRect().top), v = top(); r.classList.add('up'); v.length ? v[v.length - 1].after(r) : list.prepend(r); rows.forEach((x, n) => { const d = y[n] - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,.75,.2,1)' }); }); } };
-      await Promise.all(rows.map(one)); if (!on()) return; while (hold.length) await wait(200); await wait(600); if (!on()) return; show(null, '', '8 agents checked, 2 stopped'); await wait(3200);
+      await Promise.all(rows.map(one)); if (!on()) return; while (hold.length) await wait(200); await wait(600); if (!on()) return; show(null, '', '2 calls stopped, 1 flagged'); await wait(3200);
     } };
   replay = play;
   new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) play(); }, { threshold: .3 }).observe(board);
 }
 // The waitlist: sends one email address, and can't read anything back
-const wl = $('.wl'); if (wl) wl.addEventListener('submit', async e => { e.preventDefault(); const i = $('input', wl), b = $('button', wl), m = $('.wlm', wl), v = i.value.trim(); i.removeAttribute('aria-invalid');
+const wl = $('.wl'); if (wl) $('input', wl).addEventListener('input', e => { if (e.target.hasAttribute('aria-invalid')) { e.target.removeAttribute('aria-invalid'); $('.wlm', wl).textContent = ''; } });
+if (wl) wl.addEventListener('submit', async e => { e.preventDefault(); const i = $('input', wl), b = $('button', wl), m = $('.wlm', wl), v = i.value.trim(); i.removeAttribute('aria-invalid');
   if (!/^\S+@\S+\.\S{2,}$/.test(v)) { i.setAttribute('aria-invalid', 'true'); m.textContent = 'Please add an email like name@company.com.'; i.focus(); return; }
   b.disabled = true; m.textContent = 'Adding you…';
   try { const r = await fetch(wl.dataset.url + '/rest/v1/rpc/join_waitlist', { method: 'POST', headers: { apikey: wl.dataset.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_email: v }), signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; m.textContent = 'You’re on the list. Thank you.'; i.value = ''; } catch { m.textContent = 'That didn’t go through. Try again, or write to business@getvectrace.com.'; } b.disabled = false; });

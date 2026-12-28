@@ -57,8 +57,6 @@ const wl = $('.wl'); if (wl) wl.addEventListener('submit', async e => { e.preven
   if (!/^\S+@\S+\.\S{2,}$/.test(v)) { i.setAttribute('aria-invalid', 'true'); m.textContent = 'Please add an email like name@company.com.'; i.focus(); return; }
   b.disabled = true; m.textContent = 'Adding you…';
   try { const r = await fetch(wl.dataset.url + '/rest/v1/rpc/join_waitlist', { method: 'POST', headers: { apikey: wl.dataset.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_email: v }), signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; m.textContent = 'You’re on the list. Thank you.'; i.value = ''; } catch { m.textContent = 'That didn’t go through. Try again, or write to business@getvectrace.com.'; } b.disabled = false; });
-// Search articles by title
-const q = $('#q'); if (q) { q.parentElement.hidden = false; const all = $$('.cardsa>li'); q.oninput = () => { const w = q.value.trim().toLowerCase(); let n = 0; all.forEach(l => { l.hidden = !l.textContent.toLowerCase().includes(w); n += !l.hidden; }); $$('.grp').forEach(g => g.hidden = !$('li:not([hidden])', g)); $('#none').textContent = n ? '' : 'Nothing matches that. Try one word, like “court” or “hospital”.'; }; }
 // The robots are a video, so they play in every browser
 const goal = $('#goal'), vid = goal && $('video', goal);
 if (vid && !calm.matches) {

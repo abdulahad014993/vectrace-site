@@ -57,15 +57,13 @@ const wl = $('.wl'); if (wl) wl.addEventListener('submit', async e => { e.preven
   if (!/^\S+@\S+\.\S{2,}$/.test(v)) { i.setAttribute('aria-invalid', 'true'); m.textContent = 'Please add an email like name@company.com.'; i.focus(); return; }
   b.disabled = true; m.textContent = 'Adding you…';
   try { const r = await fetch(wl.dataset.url + '/rest/v1/rpc/join_waitlist', { method: 'POST', headers: { apikey: wl.dataset.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_email: v }), signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; m.textContent = 'You’re on the list. Thank you.'; i.value = ''; } catch { m.textContent = 'That didn’t go through. Try again, or write to business@getvectrace.com.'; } b.disabled = false; });
-// The robots are a video, so they play in every browser
+// The leaning column is a video, so it plays in every browser
 const goal = $('#goal'), vid = goal && $('video', goal);
 if (vid && !calm.matches) {
-  const cap = $('.cap', goal), go = () => vid.play().catch(() => { for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => vid.play().catch(() => {}), { once: true, passive: true }); });
+  const go = () => vid.play().catch(() => { for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => vid.play().catch(() => {}), { once: true, passive: true }); });
   vid.muted = true; vid.addEventListener('playing', () => goal.classList.add('on'));
-  const line = () => { const t = (vid.currentTime + 56 / 30) % (283 / 30) + .15, m = t < 3.5 ? 'Three agents, one goal.' : t < 4.8 ? 'One leaves the line.' : t < 7.05 ? 'Stopped and logged.' : 'Back in line.'; if (cap.textContent !== m) { cap.textContent = m; cap.classList.toggle('off', t >= 3.5 && t < 7.05); } };
-  vid.addEventListener('timeupdate', line);
-  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!vid.src) { vid.src = matchMedia('(max-width:760px)').matches ? 'img/robots2-phone.mp4' : 'img/robots2.mp4'; vid.preload = 'auto'; vid.load(); } go(); } else if (vid.src) vid.pause(); }, { rootMargin: '500px 0px' }).observe(goal);
-} else if (goal) { const c = $('.cap', goal); c.textContent = 'Stopped and logged.'; c.classList.add('off'); }
+  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!vid.src) { vid.src = 'img/lean.mp4'; vid.preload = 'auto'; vid.load(); } go(); } else if (vid.src) vid.pause(); }, { rootMargin: '500px 0px' }).observe(goal);
+}
 // The call form. There's no server: it writes the email for you, and you press send.
 const SEND_TO = 'business@getvectrace.com', form = $('#form');
 if (form) form.addEventListener('input', e => { const x = $('#' + e.target.id + 'e'); if (x) { x.remove(); e.target.removeAttribute('aria-invalid'); e.target.removeAttribute('aria-describedby'); } });

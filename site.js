@@ -8,15 +8,17 @@ const menu = $('.menu'); document.addEventListener('click', e => { if (!menu.con
 const pad = i => String(i).padStart(2, '0');
 $$('[data-seq]').forEach(box => {
   if (calm.matches) return; if (navigator.connection?.saveData) { box.classList.add('flat'); return; }
-  const n = +box.dataset.n, dir = `img/${box.dataset.seq}/`, stage = $('.sun,.dv', box), cv = document.createElement('canvas'), c = cv.getContext('2d'), f = [], yr = $('.yr', box); let at = 0, live = false, near = false, shown = -1;
+  const n = +box.dataset.n, st = +(box.dataset.step || 1), wd = +(box.dataset.w || 2), sec = +box.dataset.s, dir = `img/${box.dataset.seq}/`, stage = $('.sun,.dv', box), cv = document.createElement('canvas'), c = cv.getContext('2d'), f = [], im = [], yr = $('.yr', box); let at = 0, end = 0, live = false, near = false, shown = -1, last = 0, y0 = scrollY;
   cv.setAttribute('aria-hidden', 'true');
-  const want = () => { const r = box.getBoundingClientRect(), d = r.height - innerHeight; return d > 0 ? Math.min(1, Math.max(0, -r.top / d)) : 0; };
-  const get = i => f[i] ||= new Promise(ok => { const m = new Image; m.onload = () => { m.ok = true; ok(m); }; m.onerror = () => ok(m); m.src = `${dir}${pad(i)}.webp`; f['m' + i] = m; });
-  const best = i => { for (let k = 0; k < n; k++) for (const j of [i - k, i + k]) if (f['m' + j]?.ok) return j; return -1; };
-  const draw = () => { const x = at * (n - 1), i = best(Math.round(x)); if (i < 0) return; if (i !== shown) { shown = i; c.drawImage(f['m' + i], 0, 0); } if (yr) yr.textContent = Math.max(1, Math.round(at * 1000)).toLocaleString('en-US'); };
-  const tick = () => { if (!near) { live = false; return; } const w = want(); at += (w - at) * .14; if (Math.abs(w - at) < .0004) at = w; draw(); requestAnimationFrame(tick); };
-  const load = async () => { const a = await get(0); if (!a.ok) { box.classList.add('flat'); return; } cv.width = a.naturalWidth; cv.height = a.naturalHeight; at = want(); draw(); stage.append(cv); for (const step of [8, 4, 2, 1]) for (let i = 0; i < n; i += step * 6) await Promise.all([0, 1, 2, 3, 4, 5].map(k => i + k * step).filter(k => k < n).map(get)); };
-  let begun = false; new IntersectionObserver(e => { near = e[0].isIntersecting; if (near && !begun) { begun = true; load(); } if (near && !live) { live = true; requestAnimationFrame(tick); } }, { rootMargin: '900px 0px' }).observe(box);
+  const get = i => f[i] ||= new Promise(ok => { const m = new Image; m.onload = () => { m.ok = true; ok(m); }; m.onerror = () => ok(m); m.src = `${dir}${String(i * st).padStart(wd, '0')}.webp`; im[i] = m; });
+  const best = i => { for (let k = 0; k < n; k++) for (const j of [i - k, i + k]) if (im[j]?.ok) return j; return -1; };
+  const draw = () => { const i = best(Math.round(at * (n - 1))); if (i >= 0 && i !== shown) { shown = i; c.drawImage(im[i], 0, 0); } if (yr) yr.textContent = Math.max(1, Math.round(at * 1000)).toLocaleString('en-US'); };
+  // Two resting points only: any scroll down plays it to the end, any scroll up plays it back to the start
+  const tick = t => { const d = Math.min(.05, (t - last) / 1000); last = t; at = end ? Math.min(1, at + d / sec) : Math.max(0, at - d / sec * 1.6); draw(); if (at !== end && near) requestAnimationFrame(tick); else live = false; };
+  const go = () => { if (at !== end && !live && near) { live = true; last = performance.now(); requestAnimationFrame(tick); } };
+  const see = () => { const r = box.getBoundingClientRect(), up = scrollY < y0 - 1, down = scrollY > y0 + 1; y0 = scrollY; const stuck = r.top <= innerHeight * (box === $('[data-seq]') ? 0 : .35), first = r.top > -4 && scrollY < 4; if (first || r.top > innerHeight * .6) end = 0; else if (down && stuck) end = 1; else if (up && r.bottom > innerHeight * 1.02) end = 0; go(); };
+  const load = async () => { const a = await get(0); if (!a.ok) { box.classList.add('flat'); return; } cv.width = a.naturalWidth; cv.height = a.naturalHeight; if (box.getBoundingClientRect().bottom < innerHeight) at = end = 1; draw(); stage.append(cv); addEventListener('scroll', see, { passive: true }); see(); for (const s of [8, 4, 2, 1]) for (let i = 0; i < n; i += s * 8) await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(k => i + k * s).filter(k => k < n).map(get)); };
+  let begun = false; new IntersectionObserver(e => { near = e[0].isIntersecting; if (near && !begun) { begun = true; load(); } if (near) go(); }, { rootMargin: '900px 0px' }).observe(box);
 });
 // Pick a field: its case and its agents change together
 const tabs = $$('[role=tab]'), board = $('#board'); let replay = () => {};
@@ -26,22 +28,30 @@ tabs.forEach((t, i) => { t.onclick = () => pick(i); t.onkeydown = e => { const d
 if (board && !calm.matches) {
   const card = $('#bcard'), slot = $('#bface'), name = $('#bname'), msg = $('#bmsg'), logo = [...slot.childNodes], wait = t => new Promise(r => setTimeout(r, t)); let run = 0, seen = false;
   const show = (r, k, m) => { slot.replaceChildren(...(r ? [$('.av', r).cloneNode(true)] : logo.map(n => n.cloneNode(true)))); const n = r && $('.who2>span:last-child', r); name.textContent = r ? `${n.firstChild.textContent}, ${n.lastChild.textContent.toLowerCase()}` : 'Vectrace'; msg.textContent = m; card.className = 'card ' + k; card.animate([{ transform: 'translateY(14px) scale(.96)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 230, easing: 'cubic-bezier(.2,.9,.3,1.25)' }); };
-  const play = async () => { const me = ++run, on = () => me === run && seen, list = $('ul:not([hidden])', board), rows = $$('li', list).sort((a, b) => a.dataset.k - b.dataset.k);
+  const hold = []; let busy = false; const say = (r, k, m) => { if (k === 'ok') { if (!busy) show(r, k, m); return; } hold.push([r, k, m]); if (busy) return; busy = true; const me = run; (async () => { while (hold.length) { if (me !== run) { hold.length = 0; break; } show(...hold[0]); await wait(1500); hold.shift(); } busy = false; })(); };
+  const play = async () => { hold.length = 0; busy = false; const me = ++run, on = () => me === run && seen, list = $('ul:not([hidden])', board), rows = $$('li', list).sort((a, b) => a.dataset.k - b.dataset.k);
     while (on()) {
       rows.forEach(r => { r.className = ''; list.append(r); $('em', r).textContent = 'Queued'; }); board.classList.add('play'); show(null, '', 'Watching 8 agents'); await wait(350);
       const top = () => $$('li.up', list);
       const one = async (r, i) => { await wait(i * 190); if (!on()) return; r.classList.add('busy'); $('em', r).textContent = 'Working'; await wait(520 + (i * 137) % 420); if (!on()) return; const k = r.dataset.s, t = $('.did', r).textContent;
-        r.classList.add('done'); $('em', r).textContent = { ok: 'Done', fl: 'Flagged', no: 'Stopped' }[k]; $('em', r).animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 220 }); show(r, k, k === 'ok' ? t : `${k === 'no' ? 'Stopped' : 'Flagged'}: ${t.toLowerCase()}`);
+        r.classList.add('done'); $('em', r).textContent = { ok: 'Done', fl: 'Flagged', no: 'Stopped' }[k]; $('em', r).animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 220 }); say(r, k, k === 'ok' ? t : `${k === 'no' ? 'Stopped' : 'Flagged'}: ${t.toLowerCase()}`);
         if (k === 'no') { const y = rows.map(x => x.getBoundingClientRect().top), v = top(); r.classList.add('up'); v.length ? v[v.length - 1].after(r) : list.prepend(r); rows.forEach((x, n) => { const d = y[n] - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,.75,.2,1)' }); }); } };
-      await Promise.all(rows.map(one)); if (!on()) return; await wait(900); if (!on()) return; show(null, '', '8 agents checked, 2 stopped'); await wait(3200);
+      await Promise.all(rows.map(one)); if (!on()) return; while (hold.length) await wait(200); await wait(600); if (!on()) return; show(null, '', '8 agents checked, 2 stopped'); await wait(3200);
     } };
   replay = play;
   new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) play(); }, { threshold: .3 }).observe(board);
 }
 // Search articles by title
-const q = $('#q'); if (q) { q.parentElement.hidden = false; const all = $$('.cardsa>li'); q.oninput = () => { const w = q.value.trim().toLowerCase(); let n = 0; all.forEach(l => { l.hidden = !$('h3', l).textContent.toLowerCase().includes(w); n += !l.hidden; }); $('#none').textContent = n ? '' : 'No article has that in its title. Try one word, like “court” or “hospital”.'; }; }
-// The robots load when you get close, and only replace the picture once they are drawing
-const goal = $('#goal'); if (goal && !calm.matches) { const io = new IntersectionObserver(e => { if (!e[0].isIntersecting) return; io.disconnect(); const f = document.createElement('iframe'); f.src = goal.dataset.src; f.title = 'Three robots spiral around a goal as it flies forward. One leaves the line and is stopped.'; f.tabIndex = -1; f.setAttribute('sandbox', 'allow-scripts'); addEventListener('message', m => { if (m.source === f.contentWindow && m.data === 'drawn') goal.classList.add('on'); }); goal.append(f); }, { rootMargin: '900px 0px' }); io.observe(goal); }
+const q = $('#q'); if (q) { q.parentElement.hidden = false; const all = $$('.cardsa>li'); q.oninput = () => { const w = q.value.trim().toLowerCase(); let n = 0; all.forEach(l => { l.hidden = !l.textContent.toLowerCase().includes(w); n += !l.hidden; }); $$('.grp').forEach(g => g.hidden = !$('li:not([hidden])', g)); $('#none').textContent = n ? '' : 'Nothing matches that. Try one word, like “court” or “hospital”.'; }; }
+// The robots are a video, so they play in every browser
+const goal = $('#goal'), vid = goal && $('video', goal);
+if (vid && !calm.matches) {
+  const cap = $('.cap', goal), go = () => vid.play().catch(() => { for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => vid.play().catch(() => {}), { once: true, passive: true }); });
+  vid.muted = true; vid.addEventListener('playing', () => goal.classList.add('on'));
+  const line = () => { const t = vid.currentTime + .15, m = t < 3.5 ? 'Three agents, one goal.' : t < 4.8 ? 'One leaves the line.' : t < 7.05 ? 'Stopped and logged.' : 'Back in line.'; if (cap.textContent !== m) { cap.textContent = m; cap.classList.toggle('off', t >= 3.5 && t < 7.05); } };
+  vid.addEventListener('timeupdate', line);
+  new IntersectionObserver(e => { if (e[0].isIntersecting) { if (!vid.src) { vid.src = matchMedia('(max-width:760px)').matches ? 'img/robots-phone.mp4' : 'img/robots.mp4'; vid.addEventListener('loadedmetadata', () => { vid.currentTime = 1.85; go(); }, { once: true }); } else go(); } else if (vid.src) vid.pause(); }, { rootMargin: '500px 0px' }).observe(goal);
+} else if (goal) { const c = $('.cap', goal); c.textContent = 'Stopped and logged.'; c.classList.add('off'); }
 // The call form. There's no server: it writes the email for you, and you press send.
 const SEND_TO = 'business@getvectrace.com', form = $('#form');
 if (form) form.addEventListener('input', e => { const x = $('#' + e.target.id + 'e'); if (x) { x.remove(); e.target.removeAttribute('aria-invalid'); e.target.removeAttribute('aria-describedby'); } });
